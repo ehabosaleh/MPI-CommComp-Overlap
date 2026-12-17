@@ -69,6 +69,9 @@ mpirun -np <num_processes> nsys profile --trace=cuda,nvtx,mpi,ucx --capture-rang
 ```
 ## Preferred citation 
 Experiments and results presented in the following paper:
+
+E. Saleh, J. Weidendorfer and M. Schulz, "MPI-CCOB: Benchmarking MPI Overlap on CPU and GPU Systems," in SC26-W: Workshops of the International Conference for High Performance Computing, Networking, Storage and Analysis, Chicago, IL, USA, 2026, pp. 1754-1764, doi: 10.1109/SCW72768.2026.00212
+
 ```bibtex
 @INPROCEEDINGS {mpi-ccob,
 author = { Saleh, Ehab and Weidendorfer, Josef and Schulz, Martin },
