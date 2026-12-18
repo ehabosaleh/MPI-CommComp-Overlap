@@ -34,19 +34,33 @@ Interpretation:
 ---
 
 ## Build
-The repository uses the project-provided autogen script which configures/builds the project (CMake). Typical sequence:
+
+The easiest way is the provided script, which configures and builds with CMake:
 
 ```sh
-./autogen.sh 
+./autogen.sh
+```
+
+By default, CUDA code is built for compute capabilities 7.5, 8.0 and 9.0 (T4, A100, H100). To build for a specific GPU only, pass the architecture:
+
+```sh
+./autogen.sh -DCMAKE_CUDA_ARCHITECTURES=75   # e.g. T4
+```
+
+To build without GPU support:
+
+```sh
+./autogen.sh -DENABLE_CUDA=OFF
 ```
 
 Alternatively, a manual CMake build:
 
 ```sh
-mkdir -p build && cd build
-cmake ..
-make -j
+cmake -S . -B build [-DCMAKE_CUDA_ARCHITECTURES=<arch>]
+cmake --build build -j
 ```
+
+In both cases the executable is placed in `./bin/overlapX`.
 
 Running the benchmark A typical run (example):
 
