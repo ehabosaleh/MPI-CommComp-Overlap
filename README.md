@@ -44,7 +44,7 @@ The easiest way is the provided script, which configures and builds with CMake:
 By default, CUDA code is built for compute capabilities 7.5, 8.0 and 9.0 (T4, A100, H100). To build for a specific GPU only, pass the architecture:
 
 ```sh
-./autogen.sh -DCMAKE_CUDA_ARCHITECTURES=75   # e.g. T4
+./autogen.sh -DCMAKE_CUDA_ARCHITECTURES=100   # e.g. B200
 ```
 
 To build without GPU support:
