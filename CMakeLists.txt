@@ -19,6 +19,10 @@ if(ENABLE_CUDA)
     find_package(CUDAToolkit QUIET)
 
     if(CUDAToolkit_FOUND)
+        if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+            set(CMAKE_CUDA_ARCHITECTURES 75 80 90)
+        endif()
+        
         enable_language(CUDA)
         set(HAVE_CUDA 1)
 
@@ -39,7 +43,7 @@ if(ENABLE_CUDA)
 	
 	    #set(CMAKE_CUDA_ARCHITECTURES 80)
 
-	    set(CMAKE_CUDA_ARCHITECTURES 90)
+	    #set(CMAKE_CUDA_ARCHITECTURES 90)
         
 
         message(STATUS "CUDA found: ${CUDAToolkit_VERSION}")
