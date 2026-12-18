@@ -281,7 +281,7 @@ void init_vector(size_t n) {
     CHECK_CUDA_ERROR(cudaMalloc((void**)&d_b,n*sizeof(float)));
     CHECK_CUDA_ERROR(cudaMallocHost((void**)&h_c,n*sizeof(float)));
     CHECK_CUDA_ERROR(cudaMalloc((void**)&d_c,n*sizeof(float)));
-    for(int i=0;i<n;i++){
+    for(size_t i=0;i<n;i++){
             h_a[i]=1.0f;
             h_b[i]=2.0f;
             h_c[i]=0.0f;    
