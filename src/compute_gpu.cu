@@ -145,7 +145,7 @@ gpu_memory_calibration_t calibrate_memory_bound_kernel(float *d_c, const float *
         case MEMORY_MODE_COPY:
         case MEMORY_MODE_SCALE:
            logical_bytes_per_element=2.0*sizeof(float);
-
+           break;
         case MEMORY_MODE_ADD:
         case MEMORY_MODE_TRIAD:
         default:
