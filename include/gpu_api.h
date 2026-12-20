@@ -1,11 +1,6 @@
 #ifndef GPU_API_H
 #define GPU_API_H
 
-/*
- * Maps gpu* names onto the CUDA or HIP runtime so both backends share one source.
- * Include this outside any extern "C" block: the HIP headers contain C++ templates.
- */
-
 #if HAVE_HIP
 
 #define HAVE_GPU 1
@@ -13,7 +8,6 @@
 #if defined(__HIP__)
     #include <hip/hip_runtime.h>
 #else
-    /* Plain C files only need the host API, not the kernel language. */
     #include <hip/hip_runtime_api.h>
 #endif
 
