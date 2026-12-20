@@ -4,7 +4,7 @@ measures how much communication can be hidden behind computation when using non-
 
 - MPI-CCOB reports several performance metrics, including pure-communication time, concurrent-phase time, requested and measured computation-to-communication ratios, overlap ratio, and average overlap ratio along with its standard deviation.
 
-- For GPU runs, use a GPU-aware MPI (Open MPI built with CUDA support, MVAPICH2-GDR, MPICH with device support, vendor MPI with GPUDirect).
+- For GPU runs, use a GPU-aware MPI (Open MPI built with CUDA or ROCm support, MVAPICH2-GDR, MPICH with device support, vendor MPI with GPUDirect).
   
 - On some MPI implementations (MPICH), asynchronous progress can be toggled via environment variables (e.g. MPIR_CVAR_ASYNC_PROGRESS=1). Try toggling async progress to observe its effect on measured overlap(Open MPI does not provide support for asynchronous progress thread).
 
@@ -45,6 +45,13 @@ By default, CUDA code is built for compute capabilities 7.5, 8.0 and 9.0 (T4, A1
 
 ```sh
 ./autogen.sh -DCMAKE_CUDA_ARCHITECTURES=100   # e.g. B200
+```
+
+For AMD GPUs, enable the HIP backend (requires ROCm and CMake 3.21 or newer). By default it builds for gfx90a and gfx942 (MI200 series, MI300 series):
+
+```sh
+./autogen.sh -DENABLE_HIP=ON -DCMAKE_PREFIX_PATH=/opt/rocm
+./autogen.sh -DENABLE_HIP=ON -DCMAKE_PREFIX_PATH=/opt/rocm -DCMAKE_HIP_ARCHITECTURES=gfx942   # one architecture only
 ```
 
 To build without GPU support:
