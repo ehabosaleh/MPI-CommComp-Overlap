@@ -94,7 +94,7 @@ NOINLINE void cpu_memory_bound_triad(){
     size_t end   = mb_offset + chunk;
     
     for (size_t i = start; i < end; i++) {
-                mb_c[i] = mb_a[i] + A * mb_b[i];
+                mb_c[i] = mb_a[i] + TRIAD_SCALAR * mb_b[i];
     }
 
     mb_offset += chunk;
@@ -145,7 +145,7 @@ NOINLINE void cpu_memory_bound_scale(){
     size_t start = mb_offset;
     size_t end   = mb_offset + chunk;
     for (size_t i = start; i < end; i++) {
-        mb_c[i] = A * mb_a[i];
+        mb_c[i] = TRIAD_SCALAR * mb_a[i];
     }
 
 
@@ -182,6 +182,16 @@ NOINLINE void cpu_memory_bound_add(){
 
 void * progress_thread_func(void *arg) {
     progress_thread_data_t *req = (progress_thread_data_t *)arg;
+    #if HAVE_GPU
+    /* The current device is per thread, so it must be set here, not by the creator. */
+    if(req->is_gpu) {
+        gpuError_t err = gpuSetDevice(req->gpu_device);
+        if(err != gpuSuccess) {
+            fprintf(stderr, "Progress thread: cannot set GPU device %d: %s\n", req->gpu_device, gpuGetErrorString(err));
+            exit(EXIT_FAILURE);
+        }
+    }
+    #endif
     /*
     while (!req->stop_flag) {
         MPI_Testall(req->num_requests, req->requests, &req->stop_flag, MPI_STATUSES_IGNORE);
@@ -208,12 +218,9 @@ void * progress_thread_func(void *arg) {
 int start_progress_thread(progress_thread_data_t *progress_data) {
     progress_data->requests = NULL;
     progress_data->num_requests = 0;
-    if(progress_data->is_gpu) {
-        #if HAVE_CUDA 
-        cudaSetDevice(progress_data->cuda_device);
-        #endif
-    } else {
-        progress_data->cuda_device = -1;
+    progress_data->stop_flag = 0;
+    if(!progress_data->is_gpu) {
+        progress_data->gpu_device = -1;
     }
     atomic_store_int(&progress_data->active, 0);
     atomic_store_int(&progress_data->done, 1);
