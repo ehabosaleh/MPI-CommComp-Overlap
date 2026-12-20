@@ -1,21 +1,48 @@
-cmake_minimum_required(VERSION 3.17)
+cmake_minimum_required(VERSION 3.21)
 cmake_policy(SET CMP0104 NEW)
 
 project(MPI-COMMUNICATION-COMPUTATION-BENCHMARK LANGUAGES C CXX)
 
 option(ENABLE_CUDA "Enable CUDA support" ON)
+option(ENABLE_HIP "Enable AMD HIP support (takes precedence over CUDA)" OFF)
 
 find_package(MPI REQUIRED)
 find_package(Threads REQUIRED)
 
 set(HAVE_CUDA 0)
+set(HAVE_HIP 0)
+set(CCOB_LEGACY_ROCTX 0)
 set(PROJECT_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_ROOT}/bin)
 
 set(CCOB_SOURCES src/ccob.c src/compute_cpu.c)
 
-if(ENABLE_CUDA)
+if(ENABLE_HIP)
+    if(NOT DEFINED CMAKE_HIP_ARCHITECTURES)
+        set(CMAKE_HIP_ARCHITECTURES gfx90a gfx942)
+    endif()
+
+    enable_language(HIP)
+    find_package(hip REQUIRED)
+    set(HAVE_HIP 1)
+
+    # roctx ranges: rocprofiler-sdk on current ROCm, roctracer on older releases
+    find_package(rocprofiler-sdk-roctx QUIET)
+    if(rocprofiler-sdk-roctx_FOUND)
+        set(ROCTX_LIBRARY rocprofiler-sdk-roctx::rocprofiler-sdk-roctx)
+    else()
+        find_library(ROCTX_LIBRARY roctx64 HINTS ${hip_LIB_INSTALL_DIR} /opt/rocm/lib REQUIRED)
+        set(CCOB_LEGACY_ROCTX 1)
+    endif()
+
+    message(STATUS "HIP found: ${hip_VERSION}")
+    message(STATUS "HIP compiler: ${CMAKE_HIP_COMPILER}")
+    message(STATUS "HIP architectures: ${CMAKE_HIP_ARCHITECTURES}")
+
+    list(APPEND CCOB_SOURCES src/compute_gpu.cu)
+    set_source_files_properties(src/ccob.c src/compute_gpu.cu PROPERTIES LANGUAGE HIP)
+elseif(ENABLE_CUDA)
     find_package(CUDAToolkit QUIET)
 
     if(CUDAToolkit_FOUND)
@@ -63,7 +90,11 @@ add_library(ccob STATIC ${CCOB_SOURCES})
 
 target_include_directories(ccob PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-target_compile_definitions(ccob PUBLIC HAVE_CUDA=${HAVE_CUDA})
+target_compile_definitions(ccob PUBLIC
+    HAVE_CUDA=${HAVE_CUDA}
+    HAVE_HIP=${HAVE_HIP}
+    CCOB_LEGACY_ROCTX=${CCOB_LEGACY_ROCTX}
+)
 
 target_link_libraries(ccob PUBLIC
     MPI::MPI_C
@@ -75,6 +106,7 @@ target_compile_options(ccob PRIVATE
     $<$<COMPILE_LANGUAGE:C>:-O3 -Wall -Wextra -Wno-unused-parameter -fPIC>
     $<$<COMPILE_LANGUAGE:CUDA>:-O3>
     $<$<COMPILE_LANGUAGE:CUDA>:--compiler-options=-fPIC>
+    $<$<COMPILE_LANGUAGE:HIP>:-O3 -fPIC>
 )
 
 if(HAVE_CUDA)
@@ -90,12 +122,21 @@ else()
     target_compile_features(ccob PUBLIC c_std_11)
 endif()
 
+if(HAVE_HIP)
+    # hip::host, not hip::device: the latter adds HIP flags to the plain C files
+    target_link_libraries(ccob PUBLIC hip::host ${ROCTX_LIBRARY})
+endif()
+
 add_executable(overlapX src/main/main.c )
 
 target_link_libraries(overlapX PRIVATE ccob )
 if(HAVE_CUDA)
     set_target_properties(overlapX PROPERTIES
         LINKER_LANGUAGE CUDA
+    )
+elseif(HAVE_HIP)
+    set_target_properties(overlapX PROPERTIES
+        LINKER_LANGUAGE HIP
     )
 endif()
 
