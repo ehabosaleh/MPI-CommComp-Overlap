@@ -1,7 +1,7 @@
 #ifndef COMPUTE_GPU_CUH
 #define COMPUTE_GPU_CUH
 
-#include<cuda_runtime.h>
+#include"gpu_api.h"
 #include"ccob.h"
 
 #ifdef __cplusplus
@@ -43,26 +43,23 @@ extern float *d_c;
 extern float *h_c;
 
 
-#define CHECK_CUDA_ERROR(call) { \
-    cudaError_t err = call; \
-    if (err != cudaSuccess) { \
-        fprintf(stderr, "CUDA error in %s at line %d: %s\n", __FILE__, __LINE__, cudaGetErrorString(err)); \
+#define CHECK_GPU_ERROR(call) { \
+    gpuError_t err = call; \
+    if (err != gpuSuccess) { \
+        fprintf(stderr, "GPU error in %s at line %d: %s\n", __FILE__, __LINE__, gpuGetErrorString(err)); \
         exit(EXIT_FAILURE); \
     } \
 }
 
 
 
-__global__ void compute_bound_kernel(float*d_a, size_t n, int inner_iters);
-double measure_gpu_compute_bound_kernel(float*d_a,cudaStream_t stream, int grid, int block,size_t n,int inner_iters,progress_thread_data_t*progress_data);
-int calibrate_inner_iter(float *d_a, cudaStream_t stream,int grid, int block,size_t n,double target_unit_us, double *measured_unit_us);
+double measure_gpu_compute_bound_kernel(float*d_a,gpuStream_t stream, int grid, int block,size_t n,int inner_iters,int repeat,progress_thread_data_t*progress_data);
+int calibrate_inner_iter(float *d_a, gpuStream_t stream,int grid, int block,size_t n,double target_unit_us, double *measured_unit_us);
 
-__global__ void memory_bound_kernel(float *__restrict__ d_c, const float *__restrict__ d_a,const float *__restrict__ d_b,size_t elems_per_pass,int passes, size_t max_elems,float alpha,memory_mode_t mode);
-double measure_gpu_memory_bound_kernel_us(float *d_c, const float *d_a,const float *d_b,cudaStream_t stream, int grid, int block,size_t elems_per_pass,int passes,size_t max_elems,float alpha,memory_mode_t mode,progress_thread_data_t *progress_data);
-gpu_memory_calibration_t calibrate_memory_bound_kernel(float *d_c, const float *d_a,const float *d_b, cudaStream_t stream, int grid, int block, size_t elems_per_pass, size_t max_elems, double target_unit_us, memory_mode_t mode);
+double measure_gpu_memory_bound_kernel_us(float *d_c, const float *d_a,const float *d_b,gpuStream_t stream, int grid, int block,size_t elems_per_pass,int passes,size_t max_elems,float alpha,memory_mode_t mode,progress_thread_data_t *progress_data);
+gpu_memory_calibration_t calibrate_memory_bound_kernel(float *d_c, const float *d_a,const float *d_b, gpuStream_t stream, int grid, int block, size_t elems_per_pass, size_t max_elems, double target_unit_us, memory_mode_t mode);
 
-double compute_on_gpu(float*d_a, cudaStream_t stream, int grid, int block, size_t n, double latency_us,double unit_us, int inner_iters, size_t max_elems,gpu_memory_calibration_t cal, int compute_bound, memory_mode_t mode,progress_thread_data_t *progress_data);
-__global__ void compute_kernel(float *d_a, size_t n);
+double compute_on_gpu(float*d_a, gpuStream_t stream, int grid, int block, size_t n, double latency_us,double unit_us, int inner_iters, size_t max_elems,gpu_memory_calibration_t cal, int compute_bound, memory_mode_t mode,progress_thread_data_t *progress_data);
 void init_vector(size_t n);
 void free_vector(void);
 #ifdef __cplusplus

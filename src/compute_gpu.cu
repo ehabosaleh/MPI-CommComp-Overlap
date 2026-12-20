@@ -53,7 +53,7 @@ __global__ void memory_bound_kernel(float *__restrict__ d_c, const float *__rest
         }
     }
 }
-double measure_gpu_memory_bound_kernel_us(float *d_c, const float *d_a,const float *d_b,cudaStream_t stream, int grid, int block,size_t elems_per_pass,int passes,size_t max_elems,float alpha, memory_mode_t mode,progress_thread_data_t *progress_data){
+double measure_gpu_memory_bound_kernel_us(float *d_c, const float *d_a,const float *d_b,gpuStream_t stream, int grid, int block,size_t elems_per_pass,int passes,size_t max_elems,float alpha, memory_mode_t mode,progress_thread_data_t *progress_data){
     if(elems_per_pass==0 || passes<=0){
         return 0.0;
     }
@@ -67,36 +67,36 @@ double measure_gpu_memory_bound_kernel_us(float *d_c, const float *d_a,const flo
     }
     */
     float time_ms=0.0f;
-    cudaEvent_t start,stop;
-    CHECK_CUDA_ERROR(cudaEventCreate(&start));
-    CHECK_CUDA_ERROR(cudaEventCreate(&stop));
-    CHECK_CUDA_ERROR(cudaEventRecord(start,stream));
+    gpuEvent_t start,stop;
+    CHECK_GPU_ERROR(gpuEventCreate(&start));
+    CHECK_GPU_ERROR(gpuEventCreate(&stop));
+    CHECK_GPU_ERROR(gpuEventRecord(start,stream));
     memory_bound_kernel<<<grid,block,0,stream>>>(d_c,d_a,d_b,elems_per_pass,passes,max_elems,alpha,mode);
-    CHECK_CUDA_ERROR(cudaPeekAtLastError());
-    CHECK_CUDA_ERROR(cudaEventRecord(stop,stream));
+    CHECK_GPU_ERROR(gpuPeekAtLastError());
+    CHECK_GPU_ERROR(gpuEventRecord(stop,stream));
     if(progress_data!=NULL&&!progress_data->is_thread&&progress_data->do_progress){
         int req_flag=0;
         while(!req_flag){
-            cudaError_t event_status = cudaEventQuery(stop);
-            if(event_status ==cudaSuccess)
+            gpuError_t event_status = gpuEventQuery(stop);
+            if(event_status ==gpuSuccess)
                 break;
-            if (event_status!=cudaErrorNotReady){
-                CHECK_CUDA_ERROR(event_status);
+            if (event_status!=gpuErrorNotReady){
+                CHECK_GPU_ERROR(event_status);
             }
             MPI_Testall(progress_data->num_requests,progress_data->requests,&req_flag,MPI_STATUSES_IGNORE);
         }
     }
     
-    CHECK_CUDA_ERROR(cudaEventSynchronize(stop));
-    CHECK_CUDA_ERROR(cudaEventElapsedTime(&time_ms,start,stop));
+    CHECK_GPU_ERROR(gpuEventSynchronize(stop));
+    CHECK_GPU_ERROR(gpuEventElapsedTime(&time_ms,start,stop));
     
-    CHECK_CUDA_ERROR(cudaEventDestroy(start));
-    CHECK_CUDA_ERROR(cudaEventDestroy(stop));
+    CHECK_GPU_ERROR(gpuEventDestroy(start));
+    CHECK_GPU_ERROR(gpuEventDestroy(stop));
     return (double)time_ms*1000.0;
 }
 
 
-gpu_memory_calibration_t calibrate_memory_bound_kernel(float *d_c, const float *d_a,const float *d_b, cudaStream_t stream, int grid, int block, size_t elems_per_pass, size_t max_elems, double target_unit_us, memory_mode_t mode){
+gpu_memory_calibration_t calibrate_memory_bound_kernel(float *d_c, const float *d_a,const float *d_b, gpuStream_t stream, int grid, int block, size_t elems_per_pass, size_t max_elems, double target_unit_us, memory_mode_t mode){
     //size_t best_elems=max_elems;
 
     int low=1;
@@ -181,35 +181,35 @@ __global__ void compute_bound_kernel(float*d_a, size_t n, int inner_iters, int r
         d_a[i]=x;
     }
 }
-double measure_gpu_compute_bound_kernel(float*d_a,cudaStream_t stream, int grid, int block,size_t n,int inner_iters, int repeat,progress_thread_data_t *progress_data){
+double measure_gpu_compute_bound_kernel(float*d_a,gpuStream_t stream, int grid, int block,size_t n,int inner_iters, int repeat,progress_thread_data_t *progress_data){
     float time_ms=0.0f;
-    cudaEvent_t start,stop;
-    CHECK_CUDA_ERROR(cudaEventCreate(&start));
-    CHECK_CUDA_ERROR(cudaEventCreate(&stop));
-    CHECK_CUDA_ERROR(cudaEventRecord(start,stream));
+    gpuEvent_t start,stop;
+    CHECK_GPU_ERROR(gpuEventCreate(&start));
+    CHECK_GPU_ERROR(gpuEventCreate(&stop));
+    CHECK_GPU_ERROR(gpuEventRecord(start,stream));
     compute_bound_kernel<<<grid,block,0,stream>>>(d_a,n,inner_iters,repeat);
-    CHECK_CUDA_ERROR(cudaPeekAtLastError());
-    CHECK_CUDA_ERROR(cudaEventRecord(stop,stream));
+    CHECK_GPU_ERROR(gpuPeekAtLastError());
+    CHECK_GPU_ERROR(gpuEventRecord(stop,stream));
     if(progress_data!=NULL&&!progress_data->is_thread&&progress_data->do_progress){
         int req_flag=0;
         while(!req_flag){
-            cudaError_t event_status = cudaEventQuery(stop);
-            if(event_status ==cudaSuccess)
+            gpuError_t event_status = gpuEventQuery(stop);
+            if(event_status ==gpuSuccess)
                 break;
-            if (event_status!=cudaErrorNotReady){
-                CHECK_CUDA_ERROR(event_status);
+            if (event_status!=gpuErrorNotReady){
+                CHECK_GPU_ERROR(event_status);
             }
             MPI_Testall(progress_data->num_requests,progress_data->requests,&req_flag,MPI_STATUSES_IGNORE);
         }
     }
-    CHECK_CUDA_ERROR(cudaEventSynchronize(stop));
-    CHECK_CUDA_ERROR(cudaEventElapsedTime(&time_ms,start,stop));
+    CHECK_GPU_ERROR(gpuEventSynchronize(stop));
+    CHECK_GPU_ERROR(gpuEventElapsedTime(&time_ms,start,stop));
     
-    CHECK_CUDA_ERROR(cudaEventDestroy(start));
-    CHECK_CUDA_ERROR(cudaEventDestroy(stop));
+    CHECK_GPU_ERROR(gpuEventDestroy(start));
+    CHECK_GPU_ERROR(gpuEventDestroy(stop));
     return (double)time_ms*1000.0;
 }
-int calibrate_inner_iter(float *d_a, cudaStream_t stream,int grid, int block,size_t n,double target_unit_us, double* measured_unit_us){
+int calibrate_inner_iter(float *d_a, gpuStream_t stream,int grid, int block,size_t n,double target_unit_us, double* measured_unit_us){
     const int calibration_repeat = 100;
     int low=1;
     int high=10000;
@@ -254,7 +254,7 @@ int calibrate_inner_iter(float *d_a, cudaStream_t stream,int grid, int block,siz
     fflush(stdout);
     return best_inner_iters; 
 }
-double compute_on_gpu(float*d_a, cudaStream_t stream, int grid, int block, size_t n, double latency_us,double unit_us, int inner_iters, size_t max_elems,gpu_memory_calibration_t cal, int compute_bound, memory_mode_t mode,progress_thread_data_t *progress_data){
+double compute_on_gpu(float*d_a, gpuStream_t stream, int grid, int block, size_t n, double latency_us,double unit_us, int inner_iters, size_t max_elems,gpu_memory_calibration_t cal, int compute_bound, memory_mode_t mode,progress_thread_data_t *progress_data){
     if(latency_us<=0.0){
         return 0.0;
     }
@@ -275,26 +275,26 @@ double compute_on_gpu(float*d_a, cudaStream_t stream, int grid, int block, size_
 }
 
 void init_vector(size_t n) {
-    CHECK_CUDA_ERROR(cudaMallocHost((void**)&h_a,n*sizeof(float)));
-    CHECK_CUDA_ERROR(cudaMalloc((void**)&d_a,n*sizeof(float)));
-    CHECK_CUDA_ERROR(cudaMallocHost((void**)&h_b,n*sizeof(float)));
-    CHECK_CUDA_ERROR(cudaMalloc((void**)&d_b,n*sizeof(float)));
-    CHECK_CUDA_ERROR(cudaMallocHost((void**)&h_c,n*sizeof(float)));
-    CHECK_CUDA_ERROR(cudaMalloc((void**)&d_c,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMallocHost((void**)&h_a,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMalloc((void**)&d_a,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMallocHost((void**)&h_b,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMalloc((void**)&d_b,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMallocHost((void**)&h_c,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMalloc((void**)&d_c,n*sizeof(float)));
     for(size_t i=0;i<n;i++){
             h_a[i]=1.0f;
             h_b[i]=2.0f;
             h_c[i]=0.0f;    
     }
-    CHECK_CUDA_ERROR(cudaMemcpy(d_a,h_a,n*sizeof(float),cudaMemcpyHostToDevice));
-    CHECK_CUDA_ERROR(cudaMemcpy(d_b,h_b,n*sizeof(float),cudaMemcpyHostToDevice));
-    CHECK_CUDA_ERROR(cudaMemcpy(d_c,h_c,n*sizeof(float),cudaMemcpyHostToDevice));
+    CHECK_GPU_ERROR(gpuMemcpy(d_a,h_a,n*sizeof(float),gpuMemcpyHostToDevice));
+    CHECK_GPU_ERROR(gpuMemcpy(d_b,h_b,n*sizeof(float),gpuMemcpyHostToDevice));
+    CHECK_GPU_ERROR(gpuMemcpy(d_c,h_c,n*sizeof(float),gpuMemcpyHostToDevice));
 }
 void free_vector(void){
-    CHECK_CUDA_ERROR(cudaFree(d_a));
-    CHECK_CUDA_ERROR(cudaFreeHost(h_a));
-    CHECK_CUDA_ERROR(cudaFree(d_b));
-    CHECK_CUDA_ERROR(cudaFreeHost(h_b));
-    CHECK_CUDA_ERROR(cudaFree(d_c));
-    CHECK_CUDA_ERROR(cudaFreeHost(h_c));
+    CHECK_GPU_ERROR(gpuFree(d_a));
+    CHECK_GPU_ERROR(gpuFreeHost(h_a));
+    CHECK_GPU_ERROR(gpuFree(d_b));
+    CHECK_GPU_ERROR(gpuFreeHost(h_b));
+    CHECK_GPU_ERROR(gpuFree(d_c));
+    CHECK_GPU_ERROR(gpuFreeHost(h_c));
 }

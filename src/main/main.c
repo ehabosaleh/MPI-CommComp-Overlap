@@ -113,8 +113,8 @@ int main(int argc, char *argv[]){
         input_error_msg = "Maximum message size must be larger than minimum message size";
     }
     if(dev==1){
-        #ifndef HAVE_CUDA
-            input_error_msg = "CUDA is not installed";
+        #if !HAVE_GPU
+            input_error_msg = "GPU mode requested, but this binary was built without CUDA or HIP support";
         #endif
     }
 
@@ -162,11 +162,11 @@ int main(int argc, char *argv[]){
     }
 
     else if(dev==1){
-	#if HAVE_CUDA    
+	#if HAVE_GPU
         run_overlap_benchmark_gpu(rank,size,dim,compToPureCommRatio,min_bytes,max_bytes,do_progress,enable_thread,compute_bound,memory_mode);
 
 	#else
-	fprintf(stderr, "GPU mode requested, but this binary was built without CUDA support.\n");
+	fprintf(stderr, "GPU mode requested, but this binary was built without CUDA or HIP support.\n");
     	MPI_Finalize();
     	return -1;
 

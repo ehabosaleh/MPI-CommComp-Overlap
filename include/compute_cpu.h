@@ -7,9 +7,7 @@
 #include<pthread.h>
 #include <stdint.h>
 #include <unistd.h>
-#if HAVE_CUDA 
-    #include<cuda_runtime.h>
-#endif
+#include "gpu_api.h"
 //#include<immintrin.h>
 
 typedef void (*host_work_fn_t)(void);
@@ -29,7 +27,7 @@ typedef struct{
     int active;
     int done;
     int terminate;
-    int cuda_device;
+    int gpu_device;
     int is_gpu;
     int is_thread;
     int do_progress;
@@ -62,7 +60,7 @@ extern "C" {
 
 #define ARRAY_DIM 25
 #define SIZE_THRESHOLD 65536
-#define A 0.5
+#define TRIAD_SCALAR 0.5
 
 extern double x[ARRAY_DIM];
 extern double a[ARRAY_DIM * ARRAY_DIM];
