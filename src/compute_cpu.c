@@ -183,7 +183,6 @@ NOINLINE void cpu_memory_bound_add(){
 void * progress_thread_func(void *arg) {
     progress_thread_data_t *req = (progress_thread_data_t *)arg;
     #if HAVE_GPU
-    /* The current device is per thread, so it must be set here, not by the creator. */
     if(req->is_gpu) {
         gpuError_t err = gpuSetDevice(req->gpu_device);
         if(err != gpuSuccess) {
