@@ -372,7 +372,7 @@ int run_overlap_benchmark(int rank, int size, int dim, int compToPureCommRatio, 
 	return 0;
 }
 
-#if HAVE_CUDA
+#if HAVE_GPU
 
 int run_overlap_benchmark_gpu(int rank, int size, int dim, int compToPureCommRatio, size_t min_bytes, size_t max_bytes,int do_progress, int enable_thread, int compute_bound, memory_mode_t memory_mode) {
 	int iter;
@@ -404,13 +404,13 @@ int run_overlap_benchmark_gpu(int rank, int size, int dim, int compToPureCommRat
 	MPI_Comm_size(MPI_COMM_WORLD,&size);
 	int local_rank=get_local_rank();
 	int device_count=0;
-	CHECK_CUDA_ERROR(cudaGetDeviceCount(&device_count));
-	CHECK_CUDA_ERROR(cudaSetDevice(local_rank%device_count));
-	cudaDeviceProp prop;
-	CHECK_CUDA_ERROR(cudaGetDeviceProperties(&prop,local_rank%device_count));
+	CHECK_GPU_ERROR(gpuGetDeviceCount(&device_count));
+	CHECK_GPU_ERROR(gpuSetDevice(local_rank%device_count));
+	gpuDeviceProp prop;
+	CHECK_GPU_ERROR(gpuGetDeviceProperties(&prop,local_rank%device_count));
 	
-	cudaStream_t stream;
-	CHECK_CUDA_ERROR(cudaStreamCreate(&stream));
+	gpuStream_t stream;
+	CHECK_GPU_ERROR(gpuStreamCreate(&stream));
 	int grid=prop.multiProcessorCount*6;
 	int block=TPB_256;
 	
@@ -482,7 +482,8 @@ int run_overlap_benchmark_gpu(int rank, int size, int dim, int compToPureCommRat
 	if(do_progress&&enable_thread){
 			progress_data.do_progress=1;
 			progress_data.is_thread=1;
-			progress_data.cuda_device=local_rank%device_count;
+			progress_data.is_gpu=1;
+			progress_data.gpu_device=local_rank%device_count;
 			start_progress_thread(&progress_data);
 	}
 	else if(do_progress&&!enable_thread){
@@ -497,19 +498,19 @@ int run_overlap_benchmark_gpu(int rank, int size, int dim, int compToPureCommRat
         char *send_buffers[6];
         char *recv_buffers[6];
 		size_t free_bytes, total_bytes;
-		CHECK_CUDA_ERROR(cudaMemGetInfo(&free_bytes,&total_bytes));
+		CHECK_GPU_ERROR(gpuMemGetInfo(&free_bytes,&total_bytes));
 		if (local_N>free_bytes/12){
 			fprintf(stderr,"Rank %d: cannot allocate 12 × %.2f GiB; only %.2f GiB is free\n",rank,(double)local_N / (1024.0 * 1024.0 * 1024.0),(double)free_bytes / (1024.0 * 1024.0 * 1024.0));
         	break;
     	}
 		for (int i = 0; i < 6; i++) {
-			CHECK_CUDA_ERROR(cudaMalloc((void**)&send_buffers[i],local_N));
-			CHECK_CUDA_ERROR(cudaMalloc((void**)&recv_buffers[i],local_N));
-        	CHECK_CUDA_ERROR(cudaMemset(send_buffers[i],1,local_N));
-			CHECK_CUDA_ERROR(cudaMemset(recv_buffers[i],0,local_N));
+			CHECK_GPU_ERROR(gpuMalloc((void**)&send_buffers[i],local_N));
+			CHECK_GPU_ERROR(gpuMalloc((void**)&recv_buffers[i],local_N));
+        	CHECK_GPU_ERROR(gpuMemset(send_buffers[i],1,local_N));
+			CHECK_GPU_ERROR(gpuMemset(recv_buffers[i],0,local_N));
         }
 		for( iter=0;iter<MAX_ITER;iter++){
-			cudaDeviceSynchronize();
+			CHECK_GPU_ERROR(gpuDeviceSynchronize());
 			MPI_Barrier(MPI_COMM_WORLD);
 			int req_count=0;
 
@@ -530,12 +531,12 @@ int run_overlap_benchmark_gpu(int rank, int size, int dim, int compToPureCommRat
         }
         t_pure_total = 1e6 * t_pure_total/(MAX_ITER-SKIP);		
 		for (iter = 0; iter < MAX_ITER; iter++) {
-			cudaDeviceSynchronize();
+			CHECK_GPU_ERROR(gpuDeviceSynchronize());
             int req_count=0;
 			MPI_Barrier(MPI_COMM_WORLD);
 
 			if (iter<MAX_ITER-1){
-				nvtxRangePushA("OVERLAP_MEASUREMENT");
+				gpuRangePush("OVERLAP_MEASUREMENT");
 			}
             double init_time = MPI_Wtime();
             post_sendrecv(left,right,front,back,bottom,top,dim,send_buffers,recv_buffers,reqs,&req_count,local_N);
@@ -557,7 +558,7 @@ int run_overlap_benchmark_gpu(int rank, int size, int dim, int compToPureCommRat
             t_ovrl=MPI_Wtime()-init_time;
 			
 			if (iter<MAX_ITER-1){
-				nvtxRangePop();
+				gpuRangePop();
 			}
         	if(iter>=SKIP){
                 t_comp_total += t_comp;
@@ -610,11 +611,11 @@ int run_overlap_benchmark_gpu(int rank, int size, int dim, int compToPureCommRat
 		//t_ovrl_global=0;
 
         for (int i = 0; i < 6; i++) {
-        	CHECK_CUDA_ERROR(cudaFree(send_buffers[i]));
-        	CHECK_CUDA_ERROR(cudaFree(recv_buffers[i]));
+        	CHECK_GPU_ERROR(gpuFree(send_buffers[i]));
+        	CHECK_GPU_ERROR(gpuFree(recv_buffers[i]));
         }
 	}
-	CHECK_CUDA_ERROR(cudaStreamDestroy(stream));
+	CHECK_GPU_ERROR(gpuStreamDestroy(stream));
 	if(do_progress&&enable_thread)
 		terminate_progress_thread(&progress_data);
 
