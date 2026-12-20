@@ -15,8 +15,7 @@
 extern "C" {
 #endif
 
-#if HAVE_CUDA
-#include <nvtx3/nvToolsExt.h>
+#if HAVE_GPU
 #include"compute_gpu.cuh"
 int run_overlap_benchmark_gpu(int rank, int size, int dim, int compToPureCommRatio, size_t min_bytes,size_t max_bytes, int do_progress, int enable_thread, int compute_bound, memory_mode_t memory_mode);
 #endif
