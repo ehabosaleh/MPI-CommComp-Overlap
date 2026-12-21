@@ -43,16 +43,6 @@ extern float *d_c;
 extern float *h_c;
 
 
-#define CHECK_GPU_ERROR(call) { \
-    gpuError_t err = call; \
-    if (err != gpuSuccess) { \
-        fprintf(stderr, "GPU error in %s at line %d: %s\n", __FILE__, __LINE__, gpuGetErrorString(err)); \
-        exit(EXIT_FAILURE); \
-    } \
-}
-
-
-
 double measure_gpu_compute_bound_kernel(float*d_a,gpuStream_t stream, int grid, int block,size_t n,int inner_iters,int repeat,progress_thread_data_t*progress_data);
 int calibrate_inner_iter(float *d_a, gpuStream_t stream,int grid, int block,size_t n,double target_unit_us, double *measured_unit_us);
 

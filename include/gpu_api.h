@@ -3,6 +3,14 @@
 
 #if HAVE_HIP
 
+#define CHECK_GPU_ERROR(call) { \
+    gpuError_t err = call; \
+    if (err != gpuSuccess) { \
+        fprintf(stderr, "GPU error in %s at line %d: %s\n", __FILE__, __LINE__, gpuGetErrorString(err)); \
+        exit(EXIT_FAILURE); \
+    } \
+}
+
 #define HAVE_GPU 1
 
 #if defined(__HIP__)
@@ -47,6 +55,7 @@
 #define gpuMemset                  hipMemset
 #define gpuRangePush               roctxRangePushA
 #define gpuRangePop                roctxRangePop
+#define gpuStreamSynchronize(stream) hipStreamSynchronize(stream)
 
 #elif HAVE_CUDA
 
@@ -85,6 +94,7 @@
 #define gpuMemset                  cudaMemset
 #define gpuRangePush               nvtxRangePushA
 #define gpuRangePop                nvtxRangePop
+#define gpuStreamSynchronize(stream) cudaStreamSynchronize(stream)
 
 #else
 
