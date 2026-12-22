@@ -1,14 +1,7 @@
 #include<stdio.h>
 #include<stdlib.h>
-#include<cuda_runtime.h>
+#include"gpu_api.h"
 
-#define CHECK_CUDA_ERROR(call) { \
-    cudaError_t err = call; \
-    if (err != cudaSuccess) { \
-        fprintf(stderr, "CUDA error in %s at line %d: %s\n", __FILE__, __LINE__, cudaGetErrorString(err)); \
-        exit(EXIT_FAILURE); \
-    } \
-}
 typedef enum{
     TPB_64=64, 
     TPB_128=128,
@@ -42,28 +35,28 @@ __global__ void compute_bound_kernel(float*d_a, size_t n, int repeat, int inner_
 }
 
 void init_vector(size_t n) {
-    CHECK_CUDA_ERROR(cudaMallocHost((void**)&h_a,n*sizeof(float)));
-    CHECK_CUDA_ERROR(cudaMalloc((void**)&d_a,n*sizeof(float)));
-    CHECK_CUDA_ERROR(cudaMallocHost((void**)&h_b,n*sizeof(float)));
-    CHECK_CUDA_ERROR(cudaMalloc((void**)&d_b,n*sizeof(float)));
-    CHECK_CUDA_ERROR(cudaMallocHost((void**)&h_c,n*sizeof(float)));
-    CHECK_CUDA_ERROR(cudaMalloc((void**)&d_c,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMallocHost((void**)&h_a,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMalloc((void**)&d_a,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMallocHost((void**)&h_b,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMalloc((void**)&d_b,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMallocHost((void**)&h_c,n*sizeof(float)));
+    CHECK_GPU_ERROR(gpuMalloc((void**)&d_c,n*sizeof(float)));
     for(int i=0;i<n;i++){
             h_a[i]=1.0f;
             h_b[i]=2.0f;
             h_c[i]=0.0f;    
     }
-    CHECK_CUDA_ERROR(cudaMemcpy(d_a,h_a,n*sizeof(float),cudaMemcpyHostToDevice));
-    CHECK_CUDA_ERROR(cudaMemcpy(d_b,h_b,n*sizeof(float),cudaMemcpyHostToDevice));
-    CHECK_CUDA_ERROR(cudaMemcpy(d_c,h_c,n*sizeof(float),cudaMemcpyHostToDevice));
+    CHECK_GPU_ERROR(gpuMemcpy(d_a,h_a,n*sizeof(float),gpuMemcpyHostToDevice));
+    CHECK_GPU_ERROR(gpuMemcpy(d_b,h_b,n*sizeof(float),gpuMemcpyHostToDevice));
+    CHECK_GPU_ERROR(gpuMemcpy(d_c,h_c,n*sizeof(float),gpuMemcpyHostToDevice));
 }
 void free_vector(void){
-    CHECK_CUDA_ERROR(cudaFree(d_a));
-    CHECK_CUDA_ERROR(cudaFreeHost(h_a));
-    CHECK_CUDA_ERROR(cudaFree(d_b));
-    CHECK_CUDA_ERROR(cudaFreeHost(h_b));
-    CHECK_CUDA_ERROR(cudaFree(d_c));
-    CHECK_CUDA_ERROR(cudaFreeHost(h_c));
+    CHECK_GPU_ERROR(gpuFree(d_a));
+    CHECK_GPU_ERROR(gpuFreeHost(h_a));
+    CHECK_GPU_ERROR(gpuFree(d_b));
+    CHECK_GPU_ERROR(gpuFreeHost(h_b));
+    CHECK_GPU_ERROR(gpuFree(d_c));
+    CHECK_GPU_ERROR(gpuFreeHost(h_c));
 }
 
 int main(){
@@ -71,25 +64,25 @@ int main(){
     int device_num=0;
     int device_count=0;
 
-    CHECK_CUDA_ERROR(cudaGetDeviceCount(&device_count));
+    CHECK_GPU_ERROR(gpuGetDeviceCount(&device_count));
     if(device_count<=0){
-        fprintf(stderr,"No CUDA devices found\n");
+        fprintf(stderr,"No GPU devices found\n");
         return 1;
     }
-    CHECK_CUDA_ERROR(cudaSetDevice(device_num));
-    cudaDeviceProp prop;
-    CHECK_CUDA_ERROR(cudaGetDeviceProperties(&prop,device_num));
+    CHECK_GPU_ERROR(gpuSetDevice(device_num));
+    gpuDeviceProp prop;
+    CHECK_GPU_ERROR(gpuGetDeviceProperties(&prop,device_num));
     int grid=prop.multiProcessorCount*4;
     int block=TPB_256;
 
-    cudaStream_t stream;
-    CHECK_CUDA_ERROR(cudaStreamCreate(&stream));
+    gpuStream_t stream;
+    CHECK_GPU_ERROR(gpuStreamCreate(&stream));
 
     init_vector(n);
     
     compute_bound_kernel<<<grid,block,0,stream>>>(d_a,n,100,1000);
-    CHECK_CUDA_ERROR(cudaPeekAtLastError());
-    CHECK_CUDA_ERROR(cudaStreamSynchronize(stream));
+    CHECK_GPU_ERROR(gpuPeekAtLastError());
+    CHECK_GPU_ERROR(gpuStreamSynchronize(stream));
     
     free_vector();
     return 0;
