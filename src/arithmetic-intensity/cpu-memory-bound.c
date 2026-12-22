@@ -195,9 +195,11 @@ int main(int argc,char**argv){
         case MEMORY_MODE_SCALE:
             for(int i=0;i<ITERS;i++)
 		        cpu_memory_bound_scale();
+            break;
         case MEMORY_MODE_COPY:
             for(int i=0;i<ITERS;i++)
 		            cpu_memory_bound_copy();
+            break;
         default:
                 fprintf(stderr, "Invalid memory mode specified.\n");
                 return 1;
