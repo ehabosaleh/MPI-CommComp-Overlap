@@ -1,4 +1,4 @@
-# Arithmetic intensity
+# Arithmetic Intensity
 
 Standalone versions of the MPI-CCOB compute-bound and memory-bound workloads, used to measure their arithmetic intensity (AI = flops / bytes moved to and from main memory). They do not use MPI and are not part of the CMake build.
 
